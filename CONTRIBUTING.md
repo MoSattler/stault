@@ -95,8 +95,9 @@ The macOS build is signed with a Developer ID and notarized by Apple, so it open
 | --- | --- |
 | `MACOS_CERTIFICATE` | The Developer ID Application certificate and its private key, exported from Keychain Access as a `.p12` file, in base64 |
 | `MACOS_CERTIFICATE_PASSWORD` | The password the `.p12` file was exported with |
-| `APPLE_ID` | The Apple Account of the developer team, for notarization |
-| `APPLE_APP_PASSWORD` | An app-specific password of that account |
+| `APPLE_API_KEY` | An App Store Connect team API key with the Developer role, which notarizes: the downloaded `.p8` file, in base64 |
+| `APPLE_API_KEY_ID` | That key's ID |
+| `APPLE_API_ISSUER` | The issuer ID shown above the team keys in App Store Connect |
 
 To sign a build on your own Mac, set `ELECTROBUN_DEVELOPER_ID` to the identity that `security find-identity -v -p codesigning` shows, and `ELECTROBUN_SKIP_NOTARIZATION=1` unless you also set Hutch's notarization variables. The Windows build is not code-signed.
 
