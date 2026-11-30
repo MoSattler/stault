@@ -94,16 +94,18 @@ jobs:
         run: hutch run install
 
       # Puts the Developer ID certificate into a keychain of its own and hands
-      # Hutch the identity and the notarization login (CONTRIBUTING.md lists the
-      # secrets). A fork's pull request has no secrets and builds unsigned. A
-      # stable build must be signed: the Homebrew cask expects a notarized app.
+      # Hutch the identity and the App Store Connect API key that notarizes
+      # (CONTRIBUTING.md lists the secrets). A fork's pull request has no secrets
+      # and builds unsigned. A stable build must be signed: the Homebrew cask
+      # expects a notarized app.
       - name: Set up signing (macOS)
         if: runner.os == 'macOS'
         env:
           CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           if [ -z "$CERTIFICATE" ]; then
             if [ "$CHANNEL" = stable ]; then
@@ -119,7 +121,9 @@ jobs:
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          # -x: the private key can sign but never leave the keychain, so the
+          # build tools that run later in this job can't copy it.
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign -x
           rm "$RUNNER_TEMP/certificate.p12"
           security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
@@ -128,12 +132,12 @@ jobs:
             echo "::error::MACOS_CERTIFICATE holds no Developer ID Application certificate."
             exit 1
           fi
-          team="${identity##*(}"
+          (umask 077 && printf %s "$API_KEY" | base64 --decode -o "$RUNNER_TEMP/notarization.p8")
           {
             echo "ELECTROBUN_DEVELOPER_ID=$identity"
-            echo "ELECTROBUN_TEAMID=${team%)}"
-            echo "ELECTROBUN_APPLEID=$APPLE_ID"
-            echo "ELECTROBUN_APPLEIDPASS=$APPLE_APP_PASSWORD"
+            echo "ELECTROBUN_APPLEAPIKEYPATH=$RUNNER_TEMP/notarization.p8"
+            echo "ELECTROBUN_APPLEAPIKEY=$API_KEY_ID"
+            echo "ELECTROBUN_APPLEAPIISSUER=$API_ISSUER"
           } >> "$GITHUB_ENV"
 
       - name: Build
