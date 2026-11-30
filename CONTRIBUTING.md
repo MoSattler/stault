@@ -87,7 +87,18 @@ Versions come from the commit messages on `main`, which follow [Conventional Com
 - A release also writes the Homebrew cask, `.github/homebrew/stault.rb`, into [MoSattler/homebrew-tap](https://github.com/MoSattler/homebrew-tap) with that release's version and checksum, so change the cask here, not in the tap. The workflow pushes there with the deploy key in the `HOMEBREW_TAP_DEPLOY_KEY` secret.
 - Run the workflow by hand (Actions → Release → Run workflow) for canary installers, which stay attached to the run for 14 days. Use this to try a build on Windows or a Steam Deck.
 
-The builds are not code-signed. How to install them anyway is in `.github/release-notes.md`, which the workflow puts under the changelog of every release; the README and the website link to the release for it.
+How to install each build is in `.github/release-notes.md`, which the workflow puts under the changelog of every release; the README and the website link to the release for it.
+
+The macOS build is signed with a Developer ID and notarized by Apple, so it opens like any downloaded app. The workflow needs these secrets for it; without them a stable build fails, and a canary build stays unsigned:
+
+| Secret | What it holds |
+| --- | --- |
+| `MACOS_CERTIFICATE` | The Developer ID Application certificate and its private key, exported from Keychain Access as a `.p12` file, in base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | The password the `.p12` file was exported with |
+| `APPLE_ID` | The Apple Account of the developer team, for notarization |
+| `APPLE_APP_PASSWORD` | An app-specific password of that account |
+
+To sign a build on your own Mac, set `ELECTROBUN_DEVELOPER_ID` to the identity that `security find-identity -v -p codesigning` shows, and `ELECTROBUN_SKIP_NOTARIZATION=1` unless you also set Hutch's notarization variables. The Windows build is not code-signed.
 
 ## Website
 

@@ -93,6 +93,49 @@ jobs:
       - name: Install dependencies
         run: hutch run install
 
+      # Puts the Developer ID certificate into a keychain of its own and hands
+      # Hutch the identity and the notarization login (CONTRIBUTING.md lists the
+      # secrets). A fork's pull request has no secrets and builds unsigned. A
+      # stable build must be signed: the Homebrew cask expects a notarized app.
+      - name: Set up signing (macOS)
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            if [ "$CHANNEL" = stable ]; then
+              echo "::error::The MACOS_CERTIFICATE secret is missing, so the macOS build can't be signed."
+              exit 1
+            fi
+            echo "No signing certificate: building unsigned."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          printf %s "$CERTIFICATE" | base64 --decode -o "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)"
+          if [ -z "$identity" ]; then
+            echo "::error::MACOS_CERTIFICATE holds no Developer ID Application certificate."
+            exit 1
+          fi
+          team="${identity##*(}"
+          {
+            echo "ELECTROBUN_DEVELOPER_ID=$identity"
+            echo "ELECTROBUN_TEAMID=${team%)}"
+            echo "ELECTROBUN_APPLEID=$APPLE_ID"
+            echo "ELECTROBUN_APPLEIDPASS=$APPLE_APP_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build
         run: hutch run ${{ env.CHANNEL == 'stable' && 'build' || 'build:canary' }}
 
