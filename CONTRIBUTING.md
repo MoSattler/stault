@@ -21,6 +21,7 @@ Tasks are defined in `hutch.config.ts` and run with `hutch run <task>`.
 | `hmr` | Serves only the UI at http://localhost:5173, on sample data, for work in a browser. |
 | `test` | Runs the unit tests. The save sync tests run the real Ludusavi and are skipped until a build or dev start has fetched it (`hutch dev/fetch-vendor.ts`). |
 | `typecheck` | Type-checks `src/`, `test/` and `dev/`. |
+| `build:prepare` | Fetches the bundled programs and builds the UI: everything a build does before Electrobun packages the app. The release workflow runs it before it sets up signing. |
 | `build:dev` | Builds the app as `dev` does, without starting it. The Linux scripts and the end-to-end tests use it. |
 | `build:canary` | Builds a canary release for the current OS and architecture. Close the dev app first. |
 | `build` | Builds a stable release for the current OS and architecture. |
@@ -89,7 +90,7 @@ Versions come from the commit messages on `main`, which follow [Conventional Com
 
 How to install each build is in `.github/release-notes.md`, which the workflow puts under the changelog of every release; the README and the website link to the release for it.
 
-The macOS build is signed with a Developer ID and notarized by Apple, so it opens like any downloaded app. The workflow needs these secrets for it; without them a stable build fails, and a canary build stays unsigned:
+The macOS build is signed with a Developer ID and notarized by Apple, so it opens like any downloaded app. Only the stable macOS build is signed. It runs in the `release` environment (Settings → Environments), which only `main` may use and which waits for a maintainer's approval (Actions → the run → Review deployments). These secrets live in that environment, not in the repository, so canary, pull request and manual builds never see them and stay unsigned; without them a stable build fails:
 
 | Secret | What it holds |
 | --- | --- |
