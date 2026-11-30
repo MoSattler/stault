@@ -11,6 +11,11 @@ const sevenZipFiles = process.platform === "win32" ? ["7z.exe", "7z.dll"] : ["7z
 // dev/fetch-vendor.ts puts them in vendor/.
 const ludusaviFiles = [process.platform === "win32" ? "ludusavi.exe" : "ludusavi", "legal.zip"];
 
+// A macOS release build is signed and notarized when a Developer ID is set up, as
+// the release workflow does. Without one (a contributor's Mac, a fork's pull
+// request) it stays unsigned. Dev builds are never signed.
+const signMac = Boolean(process.env.ELECTROBUN_DEVELOPER_ID);
+
 export default {
 	app: {
 		name: "Stault",
@@ -41,6 +46,8 @@ export default {
 		// The icons are rendered from assets/icon.svg by dev/make-icons.sh.
 		mac: {
 			bundleCEF: false,
+			codesign: signMac,
+			notarize: signMac,
 			icons: "assets/icon.iconset",
 		},
 		linux: {
