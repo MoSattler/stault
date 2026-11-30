@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/MoSattler/stault/compare/v0.14.0...v0.15.0) (2026-11-30)
+
+
+### Features
+
+* sign and notarize the macOS app ([#67](https://github.com/MoSattler/stault/issues/67)) ([46e1c2c](https://github.com/MoSattler/stault/commit/46e1c2c59cedeeeb73b56965cf3dde0a01fd10d6))
+
 ## [0.14.0](https://github.com/MoSattler/stault/compare/v0.13.0...v0.14.0) (2026-11-26)
 
 
