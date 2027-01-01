@@ -101,6 +101,10 @@ export function runs(program: string) {
 	}
 }
 
+/** The title of the window a program shows on Windows, or "" while it shows none. `name` is without ".exe". */
+export const windowTitle = (name: string) =>
+	execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process ${name}).MainWindowTitle`], { encoding: "utf8" }).trim();
+
 /**
  * Closes the app with its own Close button and starts it again on the same
  * home folder. Ending only the WebDriver session would leave the app running,

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
 import {
 	confirm, dialog, footer, gameList, hero, install, installFolder, LIBRARY, listedGames, main, NATIVE, openGame, restart,
-	runs, section, signIn, toast, toastGone,
+	runs, section, signIn, SYSTEM, toast, toastGone, windowTitle,
 } from "../app.ts";
 
 const versions = () => $("section[aria-labelledby='h-ver']");
@@ -109,4 +109,22 @@ describe("Installing, playing and uninstalling a game", () => {
 		await restart();
 		await gameList().$("button*=Installed · 2").waitForExist();
 	});
+
+	if (SYSTEM === "Windows") {
+		it("starts a game through its script", async () => {
+			await install("Salt & Sail");
+			await hero("Play").click();
+			await browser.waitUntil(() => runs("Sail.exe"));
+			// The script's console is hidden. The game's own window must not be.
+			await browser.waitUntil(() => windowTitle("Sail") === "Stault Sample");
+			const files = join(installFolder("Salt & Sail", readdirSync(LIBRARY)), "files");
+			expect(readFileSync(join(files, "Engine", "save.txt"), "utf8")).toContain("--from-script");
+		});
+
+		it("stops it along with the script", async () => {
+			await hero("Stop").click();
+			await hero("Play").waitForExist();
+			await browser.waitUntil(() => !runs("Sail.exe"));
+		});
+	}
 });

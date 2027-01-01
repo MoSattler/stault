@@ -36,14 +36,24 @@ describe("finding the program that starts a game", () => {
 			"tools/Editor.exe": "x".repeat(50),
 			"bssndrpt.exe": "x",
 		});
-		const found = await findExecutables(dir, "windows-exe", ["bssndrpt"]);
+		const found = await findExecutables(dir, "windows-native", ["bssndrpt"]);
 		expect(found).toEqual(["Game.exe", join("tools", "Editor.exe")]);
 		expect(obviousChoice(found)).toBe("Game.exe");
 	});
 
+	test("Windows: a script at the top goes before the programs further down", async () => {
+		const files = { "Launch.cmd": "x", "Engine/engine.exe": "xx", "Engine/setup.bat": "x", "Data/Original.exe": "x" };
+		const dir = tree("win-script", files);
+		const found = await findExecutables(dir, "windows-native");
+		expect(found).toEqual(["Launch.cmd", join("Engine", "engine.exe"), join("Data", "Original.exe")]);
+		expect(obviousChoice(found)).toBe("Launch.cmd");
+		// Wine is only given programs.
+		expect(await findExecutables(dir, "windows-exe")).not.toContain("Launch.cmd");
+	});
+
 	test("two programs at the top level leave the choice to the user", async () => {
 		const dir = tree("two", { "Game.exe": "xx", "Launcher.exe": "x" });
-		const found = await findExecutables(dir, "windows-exe");
+		const found = await findExecutables(dir, "windows-native");
 		expect(found).toHaveLength(2);
 		expect(obviousChoice(found)).toBeNull();
 	});
@@ -95,7 +105,7 @@ describe("finding a game its installer put in the Wine prefix", () => {
 
 describe("launch commands", () => {
 	test("each OS only starts the builds it can run", () => {
-		expect(targetFor("windows", "WINDOWS_PORTABLE")).toBe("windows-exe");
+		expect(targetFor("windows", "WINDOWS_PORTABLE")).toBe("windows-native");
 		expect(targetFor("windows", "LINUX_PORTABLE")).toBeNull();
 		expect(targetFor("linux", "WINDOWS_SETUP")).toBe("windows-exe");
 		expect(targetFor("linux", "LINUX_PORTABLE")).toBe("linux-native");
@@ -111,6 +121,12 @@ describe("launch commands", () => {
 
 	test("Windows runs the program directly", () => {
 		expect(launchCommand("windows", "D:\\Games\\X\\Game.exe", ["-w"]).argv).toEqual(["D:\\Games\\X\\Game.exe", "-w"]);
+	});
+
+	test("Windows runs scripts through cmd.exe, with every part quoted", () => {
+		const command = launchCommand("windows", "D:\\Games\\Salt & Sail\\Launch.cmd", ["-name", "My Save", 'a"b']);
+		expect(command.shell).toBe(true);
+		expect(command.argv).toEqual(['"D:\\Games\\Salt & Sail\\Launch.cmd"', '"-name"', '"My Save"', '"a""b"']);
 	});
 
 	test("Linux runs Windows programs through umu with a per-game prefix", () => {

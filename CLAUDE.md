@@ -89,7 +89,7 @@ Stack: Electrobun 2 (Bun main process + system webview), React 19, Tailwind 4, V
 - The tests must not need anything from `src/`: no test ids, hooks or test-only branches. Select by label, role and text.
 - The service runs a copy of the app from a temporary folder. A stable build crashes there at start (`Updater.localInfo` throws outside `<data folder>/app`), so the tests need a dev build (`hutch run build:dev`).
 - Every spec file gets a new app in an empty home folder (`onWorkerStart` in `wdio.conf.ts`), so it starts signed out. On Linux, with no keyring there, the token goes to `session.json`. On Windows it goes to Credential Manager, and the app's data folder is under the spec's own `LOCALAPPDATA`.
-- Each system has one small sample game that runs there (`NATIVE` in `e2e/app.ts`): Tin Kettle on Linux, Copper Kite on Windows.
+- Each system has one small sample game that runs there (`NATIVE` in `e2e/app.ts`): Tin Kettle on Linux, Copper Kite on Windows. Salt & Sail is a Windows game that starts through a script, `Launch.cmd`.
 - Installed game files are in `<library>/<Title> [<id>]/files/`.
 - A failed check leaves a screenshot in `e2e/failures/` (`e2e.sh` copies them out of the container; CI attaches them to the run). Look there first. When the app doesn't come up on Windows, the error carries the end of its output.
 - Not covered, because WebDriver can't reach them: the native folder and file pickers ("Add folder…", choosing an executable by hand), minimize and maximize. Also not covered: Windows games on Linux (every run would first download Proton, over 500 MB) and an unreachable server.

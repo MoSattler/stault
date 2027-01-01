@@ -2,8 +2,19 @@ import { openSync, readSync, closeSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, extname, join, relative } from "node:path";
 
-/** What kind of program to look for in a game's folder. */
-export type Target = "windows-exe" | "linux-native" | "mac-app";
+/**
+ * What kind of program to look for in a game's folder: one that Windows, Linux
+ * or macOS starts itself, or one that Linux starts through Wine ("windows-exe").
+ */
+export type Target = "windows-native" | "windows-exe" | "linux-native" | "mac-app";
+
+/** The file types that start a game. A Linux program may also have none, and a Mac app is a folder. */
+const EXTENSIONS: Record<Target, string[]> = {
+	"windows-native": [".exe", ".cmd", ".bat"],
+	"windows-exe": [".exe"],
+	"linux-native": [".sh", ".appimage", ".x86_64"],
+	"mac-app": [],
+};
 
 // Helpers that ship next to games but never are the game.
 const NOT_THE_GAME =
@@ -55,13 +66,8 @@ async function walk(
 		const info = await stat(path);
 		const executableBit = (info.mode & 0o111) !== 0;
 		const matches =
-			target === "windows-exe"
-				? ext === ".exe"
-				: target === "linux-native" &&
-					(ext === ".sh" ||
-						ext === ".appimage" ||
-						ext === ".x86_64" ||
-						(ext === "" && executableBit && isElf(path)));
+			EXTENSIONS[target].includes(ext) ||
+			(target === "linux-native" && ext === "" && executableBit && isElf(path));
 		if (matches) found.push({ path, depth, size: info.size });
 	}
 }

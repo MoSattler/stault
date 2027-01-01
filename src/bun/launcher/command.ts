@@ -8,6 +8,8 @@ export interface Command {
 	argv: string[];
 	cwd: string;
 	env?: Record<string, string>;
+	/** Run it through the system's shell. The parts of argv are quoted for it already. */
+	shell?: boolean;
 }
 
 export interface UmuOptions {
@@ -23,7 +25,7 @@ export interface UmuOptions {
 /** Which kind of program a build of this type starts with on this OS, or null if it can't run. */
 export function targetFor(platform: Platform, type: GameType): Target | null {
 	if (platform === "macos") return type === "UNDETECTABLE" ? "mac-app" : null;
-	if (platform === "windows") return type.startsWith("LINUX") ? null : "windows-exe";
+	if (platform === "windows") return type.startsWith("LINUX") ? null : "windows-native";
 	return type.startsWith("LINUX") ? "linux-native" : "windows-exe";
 }
 
@@ -79,6 +81,9 @@ export function macAppBinary(app: string): string {
 	return join(dir, only);
 }
 
+/** Quotes one part of a cmd.exe command line. */
+const cmdQuote = (part: string) => `"${part.replaceAll('"', '""')}"`;
+
 /** How to start `executable` (absolute path) on this OS. */
 export function launchCommand(
 	platform: Platform,
@@ -97,6 +102,10 @@ export function launchCommand(
 	}
 	if (platform === "linux" && ext === ".sh") {
 		return { argv: ["/bin/sh", executable, ...args], cwd };
+	}
+	if (platform === "windows" && (ext === ".cmd" || ext === ".bat")) {
+		// Bun refuses to start a script without cmd.exe, which splits the line itself.
+		return { argv: [executable, ...args].map(cmdQuote), cwd, shell: true };
 	}
 	return { argv: [executable, ...args], cwd };
 }
