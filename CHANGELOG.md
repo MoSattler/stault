@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/MoSattler/stault/compare/v0.15.0...v0.15.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* start Windows games through their .cmd or .bat script ([#71](https://github.com/MoSattler/stault/issues/71)) ([6ef6b7e](https://github.com/MoSattler/stault/commit/6ef6b7e07759de4f1f47fd6ce6bd9f4710f4faf3))
+
 ## [0.15.0](https://github.com/MoSattler/stault/compare/v0.14.0...v0.15.0) (2026-11-30)
 
 
