@@ -95,6 +95,9 @@ function start(command: Command, logPath: string): Promise<ChildProcess> {
 		const child = spawn(command.argv[0], command.argv.slice(1), {
 			cwd: command.cwd,
 			env: { ...process.env, ...command.env },
+			shell: command.shell,
+			// A shell's console would stay open beside the game.
+			windowsHide: command.shell,
 			// Its own process group, so Stop can end the game and everything it started.
 			detached: process.platform !== "win32",
 			stdio: ["ignore", log, log],
