@@ -9,6 +9,8 @@
 A Steam-style desktop client for your self-hosted game library.<br>
 Browse, install, play and sync saves on Windows, macOS and Linux.
 
+<sub>Stault is an unofficial client. It is not made, endorsed or supported by Phalcode, the makers of GameVault.</sub>
+
 [![Latest release](https://img.shields.io/github/v/release/MoSattler/stault?color=c5f04a&labelColor=16181c)](https://github.com/MoSattler/stault/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/MoSattler/stault/total?color=c5f04a&labelColor=16181c)](https://github.com/MoSattler/stault/releases)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20·%20macOS%20·%20Linux-c5f04a?labelColor=16181c)
